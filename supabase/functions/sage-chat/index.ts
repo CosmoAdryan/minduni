@@ -190,9 +190,9 @@ async function refreshSummary(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: summaryPrompt }] }],
-        // thinkingBudget 0: 2.5-flash é "thinking"; sem isso os tokens de
-        // raciocínio consomem o limite e a saída vem truncada.
-        generationConfig: { maxOutputTokens: 300, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } },
+        // thinkingLevel 'minimal': os tokens de raciocínio contam no maxOutputTokens;
+        // com limites baixos (250–320) o raciocínio cortaria a resposta visível.
+        generationConfig: { maxOutputTokens: 300, temperature: 0.3, thinkingConfig: { thinkingLevel: 'minimal' } },
       }),
     });
     const data = await res.json();
@@ -329,7 +329,7 @@ serve(async (req) => {
         body: JSON.stringify({
           system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents: [{ role: 'user', parts: [{ text: introPrompt }] }],
-          generationConfig: { maxOutputTokens: 250, temperature: 0.9, thinkingConfig: { thinkingBudget: 0 } },
+          generationConfig: { maxOutputTokens: 250, temperature: 0.9, thinkingConfig: { thinkingLevel: 'minimal' } },
         }),
       });
 
@@ -452,7 +452,7 @@ serve(async (req) => {
       generationConfig: {
         maxOutputTokens: 320,
         temperature: 0.7,
-        thinkingConfig: { thinkingBudget: 0 },
+        thinkingConfig: { thinkingLevel: 'minimal' },
       },
     };
 
