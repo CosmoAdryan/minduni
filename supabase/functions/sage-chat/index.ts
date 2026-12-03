@@ -148,22 +148,6 @@ function geminiUrl(): string {
   return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
 }
 
-// Registra só a contagem de tokens de cada chamada (nunca o conteúdo da
-// conversa). Serve para confirmar nos logs que o thinkingLevel 'minimal'
-// mantém o raciocínio interno próximo de zero.
-// deno-lint-ignore no-explicit-any
-function logUsage(kind: 'reply' | 'intro' | 'summary', data: any) {
-  const u = data?.usageMetadata ?? {};
-  console.log(JSON.stringify({
-    event: 'gemini_usage',
-    kind,
-    thoughtsTokenCount: u.thoughtsTokenCount ?? 0,
-    candidatesTokenCount: u.candidatesTokenCount ?? 0,
-    promptTokenCount: u.promptTokenCount ?? 0,
-    finishReason: data?.candidates?.[0]?.finishReason ?? null,
-  }));
-}
-
 // Gera/atualiza o resumo rolante da conversa. Mantém a memória de longo prazo
 // barata: em vez de reenviar todo o histórico, guardamos ~120 palavras de
 // contexto. Tolerante a falhas — um erro aqui nunca quebra a resposta ao usuário.
@@ -212,7 +196,6 @@ async function refreshSummary(
       }),
     });
     const data = await res.json();
-    logUsage('summary', data);
     const summaryText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
     if (!res.ok || !summaryText) return;
 
@@ -355,7 +338,6 @@ serve(async (req) => {
         throw new Error(`Gemini error ${geminiRes.status}: ${geminiData.error?.message ?? JSON.stringify(geminiData)}`);
       }
 
-      logUsage('intro', geminiData);
       const introText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
       if (!introText) throw new Error('Gemini returned no text for intro');
 
@@ -488,7 +470,6 @@ serve(async (req) => {
       throw new Error('UPSTREAM_ERROR');
     }
 
-    logUsage('reply', geminiData);
     const rawText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) {
       console.error('Gemini returned no text:', JSON.stringify(geminiData).slice(0, 500));
